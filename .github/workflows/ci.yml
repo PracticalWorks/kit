@@ -1,0 +1,31 @@
+name: ci
+
+# Public repo: hosted runners are free here. `check` is the shared test workflow.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    uses: PracticalWorks/.github/.github/workflows/test.yml@v1
+    with:
+      lint: ""
+      test: ""
+      run: |
+        pnpm guard
+        pnpm build
+        pnpm typecheck
+        pnpm test
+
+  # The guard over every commit message and patch, which needs the full history.
+  # It uses only Node built-ins, so it needs no install.
+  history:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: node scripts/guard.mjs --history

@@ -1,0 +1,18 @@
+{
+  "about": "sha256 of normalized internal names (app ids, org, machine and agent names) that must not appear in this public repo. Add a name by hashing it the way scripts/guard.mjs normalizes a line; never commit the name itself.",
+  "hashes": [
+    "1f98fdac0fa24045e75f619ed90a6da392cb30d249a20e1d808cf88eb66e8069",
+    "216016a8050f7df7d7302341465e5746c918aeea1e49c8cab4708e5a2159f383",
+    "463940315f7e3e5880c1f8d845c42f350bc24718a02f296ab6f2600535d9f59d",
+    "55aeafc778b8790fc835c09f06a8d3d603b871eed325c09dbadcee78ce4a27a7",
+    "719f60098a1699b01d804bca1593c87c61d5c5ad334e911b537b26e46da76fda",
+    "8582368902194a77032ca7dbf3b4624441c939e42248a80f40613851ef95c803",
+    "98d7cb3196d2f97e50b9c3c67131e19d777dc51c8edd2e5e15d00137845886df",
+    "b218a11db85153559c2dbe9470adb7fb885bc4075e32285d74cc0843540b8562",
+    "d187c967da6fb7b6de31f1729fd7fade2258f907215fb9db1e1724b0fa2af5aa",
+    "d22df942a5b8ed906f8e0fcda82276ab452af895d6f716e7cd40c3b3f7528911",
+    "d93c42c5e2b10c2c457a890986d214f373c3505470ae48fde9d030aebc7cd195",
+    "e7d97e567c4d7b6a5d4d047e2fbb0443f46eccb8578dda13d8a57d3c158b9edd",
+    "f51bd9eb3bcfc2e6505be05134be2774cd96e762a74480338f63467a23443cd6"
+  ]
+}

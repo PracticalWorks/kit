@@ -1,0 +1,59 @@
+{
+  "name": "@practicalworks/inngest-kit",
+  "version": "0.1.0",
+  "description": "One way to set up Inngest: the client in Connect or Serve mode, the PUT-sync refusal for Connect apps, the cron pause hold, and the declared function count an app publishes at boot.",
+  "keywords": [
+    "inngest",
+    "connect",
+    "serve",
+    "cron",
+    "workflows",
+    "background-jobs",
+    "typescript"
+  ],
+  "homepage": "https://github.com/PracticalWorks/kit/tree/main/packages/inngest-kit#readme",
+  "bugs": {
+    "url": "https://github.com/PracticalWorks/kit/issues"
+  },
+  "license": "MIT",
+  "author": "Practical Works <hello@practical.works> (https://practical.works)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PracticalWorks/kit.git",
+    "directory": "packages/inngest-kit"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "inngest": "4.21.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public",
+    "provenance": true
+  }
+}

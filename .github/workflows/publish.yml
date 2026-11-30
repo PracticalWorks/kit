@@ -1,0 +1,105 @@
+name: publish
+
+# Publishes every public package under packages/ to public npm, and the same
+# version to GitHub Packages, whenever main carries a version a registry does not
+# have yet. Packages go in directory order: a package that depends on another one
+# here must sort after it, or be listed first.
+#
+# npm: NO credential here. npm trusted publishing checks this workflow's OIDC
+# token against the trusted publisher configured on the package and issues a
+# short-lived credential. That needs npm 11.5.1 or later (Node 22 ships 10.x, and
+# an older npm fails as an auth error). `npm publish`, not `pnpm publish` (pnpm's
+# OIDC support is incomplete). No NODE_AUTH_TOKEN or NPM_TOKEN in that step's
+# environment, even empty, or npm uses it instead of falling back to OIDC.
+#
+# Each package is published from a `pnpm pack` tarball: packing rewrites a
+# `workspace:*` dependency to the version it points at, where `npm publish` of
+# the directory would ship `workspace:*` verbatim and nobody could install it.
+#
+# GitHub Packages: a consumer whose .npmrc maps the whole @practicalworks scope
+# there resolves these packages there too. Without this copy its install 404s.
+# The two registries fail for unrelated reasons, so neither publish gates the other.
+on:
+  push:
+    branches: [main]
+    paths: ["packages/**", ".github/workflows/publish.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PracticalWorks/.github/.github/actions/setup@v1
+        with:
+          pnpm-version: "10.14.0"
+          node-version: "22"
+      - name: npm 11.5.1 or later, for OIDC
+        run: |
+          npm install -g npm@latest
+          v=$(npm --version)
+          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) { console.error(`npm ${process.argv[1]} is older than 11.5.1, which trusted publishing needs`); process.exit(1); }' "$v"
+          echo "npm $v"
+      - run: pnpm guard
+      - run: pnpm build && pnpm test
+      - name: Pack each public package
+        id: pack
+        run: |
+          dirs=$(node -e 'const fs = require("fs"); console.log(fs.readdirSync("packages").sort().filter((d) => { try { return !JSON.parse(fs.readFileSync(`packages/${d}/package.json`, "utf8")).private; } catch { return false; } }).join(" "))')
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+          for pkg in $dirs; do
+            (cd "packages/$pkg" && pnpm pack --pack-destination "$RUNNER_TEMP/packs/$pkg")
+          done
+      - name: Publish to npm if this version is new
+        id: npm
+        env:
+          DIRS: ${{ steps.pack.outputs.dirs }}
+        run: |
+          unset NODE_AUTH_TOKEN NPM_TOKEN
+          for pkg in $DIRS; do
+            name=$(node -p "require('./packages/$pkg/package.json').name")
+            version=$(node -p "require('./packages/$pkg/package.json').version")
+            if npm view "$name@$version" version --registry https://registry.npmjs.org/ >/dev/null 2>&1; then
+              echo "SKIP: $name@$version is already on npm"
+              continue
+            fi
+            npm publish "$RUNNER_TEMP"/packs/$pkg/*.tgz --access public --provenance --registry https://registry.npmjs.org/
+          done
+      # GitHub Packages, with this job's own GITHUB_TOKEN, set on THIS step only
+      # (see the npm note above). The packages inherit this public repo's
+      # visibility. The userconfig names the variable, never its value.
+      - name: Publish to GitHub Packages if this version is new there
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        env:
+          DIRS: ${{ steps.pack.outputs.dirs }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cfg="$RUNNER_TEMP/github-packages.npmrc"
+          echo '@practicalworks:registry=https://npm.pkg.github.com' > "$cfg"
+          echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' >> "$cfg"
+          for pkg in $DIRS; do
+            name=$(node -p "require('./packages/$pkg/package.json').name")
+            version=$(node -p "require('./packages/$pkg/package.json').version")
+            if npm view "$name@$version" version --userconfig "$cfg" >/dev/null 2>&1; then
+              echo "SKIP: $name@$version is already on GitHub Packages"
+              continue
+            fi
+            npm publish "$RUNNER_TEMP"/packs/$pkg/*.tgz --userconfig "$cfg" --registry https://npm.pkg.github.com
+          done
+      # Last, so a slow or failed check never skips the GitHub Packages copy above.
+      # It waits through the minutes npm can take to serve a fresh attestation.
+      - name: Verify npm provenance
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        env:
+          DIRS: ${{ steps.pack.outputs.dirs }}
+        run: |
+          for pkg in $DIRS; do
+            name=$(node -p "require('./packages/$pkg/package.json').name")
+            version=$(node -p "require('./packages/$pkg/package.json').version")
+            node scripts/verify-npm-provenance.mjs "$name" "$version" PracticalWorks/kit
+          done
